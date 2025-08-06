@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Tablero: ' + ${tablero.nombre}">Tablero</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">
+                <a th:href="@{/}">
+                    <i class="fas fa-arrow-left"></i>
+                    Volver al Dashboard
+                </a>
+            </h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="abrirModalTarea()">
+                    <i class="fas fa-plus"></i>
+                    Nueva Tarea
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mensajes de notificación -->
+    <div th:if="${mensaje}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${mensaje}"></span>
+    </div>
+    <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i>
+        <span th:text="${error}"></span>
+    </div>
+
+    <!-- Información del tablero -->
+    <div class="tablero-info">
+        <div class="container">
+            <h2 th:text="${tablero.nombre}">Nombre del Tablero</h2>
+            <p th:text="${tablero.descripcion}">Descripción del tablero</p>
+            <div class="tablero-meta">
+                <span class="meta-item">
+                    <i class="fas fa-user"></i>
+                    Creado por: <strong th:text="${tablero.creador.nombre}">Creador</strong>
+                </span>
+                <span class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    <span th:text="${#temporals.format(tablero.fechaCreacion, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+                </span>
+                <span class="meta-item">
+                    <i class="fas fa-tasks"></i>
+                    <strong th:text="${estadisticas.totalTareas}">0</strong> tareas totales
+                </span>
+                <span class="meta-item">
+                    <i class="fas fa-check-circle"></i>
+                    <strong th:text="${#numbers.formatDecimal(estadisticas.porcentajeCompletado, 0, 1)} + '%'">0%</strong> completado
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tablero Kanban -->
+    <main class="kanban-board">
+        <div class="container">
+            <div class="kanban-columns">
+
+                <!-- Columna: Nueva -->
+                <div class="kanban-column">
+                    <div class="column-header nueva">
+                        <h3>
+                            <i class="fas fa-plus-circle"></i>
+                            Nueva
+                        </h3>
+                        <span class="task-count" th:text="${tareasNuevas.size()}">0</span>
+                    </div>
+                    <div class="tasks-container">
+                        <div th:each="tarea : ${tareasNuevas}" class="task-card">
+                            <div class="task-header">
+                                <span class="task-priority"
+                                      th:class="'priority-' + ${tarea.prioridad.name().toLowerCase()}"
+                                      th:title="${tarea.prioridad.displayName}"></span>
+                                <div class="task-actions">
+                                    <button class="btn-icon" onclick="abrirMenuTarea(this)" th:data-task-id="${tarea.id}">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <h4 class="task-title" th:text="${tarea.titulo}">Título de la tarea</h4>
+                            <p class="task-description" th:text="${tarea.descripcion}">Descripción de la tarea</p>
+
+                            <div class="task-meta">
+                                <div th:if="${tarea.usuarioAsignado}" class="task-assignee">
+                                    <i class="fas fa-user"></i>
+                                    <span th:text="${tarea.usuarioAsignado.nombre}">Usuario</span>
+                                </div>
+                                <div th:if="${tarea.fechaLimite}" class="task-due-date"
+                                     th:class="${tarea.estaVencida()} ? 'overdue' : (${tarea.estaProximaAVencer()} ? 'due-soon' : '')">
+                                    <i class="fas fa-clock"></i>
+                                    <span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">Fecha límite</span>
+                                </div>
+                            </div>
+
+                            <div class="task-footer">
+                                <div class="state-actions">
+                                    <form th:action="@{/tarea/{id}/cambiar-estado(id=${tarea.id})}" method="post" style="display: inline;">
+                                        <input type="hidden" name="nuevoEstado" value="EN_PROGRESO">
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-play"></i>
+                                            Iniciar
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna: En Progreso -->
+                <div class="kanban-column">
+                    <div class="column-header en-progreso">
+                        <h3>
+                            <i class="fas fa-play-circle"></i>
+                            En Progreso
+                        </h3>
+                        <span class="task-count" th:text="${tareasEnProgreso.size()}">0</span>
+                    </div>
+                    <div class="tasks-container">
+                        <div th:each="tarea : ${tareasEnProgreso}" class="task-card">
+                            <div class="task-header">
+                                <span class="task-priority"
+                                      th:class="'priority-' + ${tarea.prioridad.name().toLowerCase()}"
+                                      th:title="${tarea.prioridad.displayName}"></span>
+                                <div class="task-actions">
+                                    <button class="btn-icon" onclick="abrirMenuTarea(this)" th:data-task-id="${tarea.id}">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <h4 class="task-title" th:text="${tarea.titulo}">Título de la tarea</h4>
+                            <p class="task-description" th:text="${tarea.descripcion}">Descripción de la tarea</p>
+
+                            <div class="task-meta">
+                                <div th:if="${tarea.usuarioAsignado}" class="task-assignee">
+                                    <i class="fas fa-user"></i>
+                                    <span th:text="${tarea.usuarioAsignado.nombre}">Usuario</span>
+                                </div>
+                                <div th:if="${tarea.fechaLimite}" class="task-due-date"
+                                     th:class="${tarea.estaVencida()} ? 'overdue' : (${tarea.estaProximaAVencer()} ? 'due-soon' : '')">
+                                    <i class="fas fa-clock"></i>
+                                    <span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">Fecha límite</span>
+                                </div>
+                            </div>
+
+                            <div class="task-footer">
+                                <div class="state-actions">
+                                    <form th:action="@{/tarea/{id}/cambiar-estado(id=${tarea.id})}" method="post" style="display: inline;">
+                                        <input type="hidden" name="nuevoEstado" value="COMPLETADA">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="fas fa-check"></i>
+                                            Completar
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/tarea/{id}/cambiar-estado(id=${tarea.id})}" method="post" style="display: inline;">
+                                        <input type="hidden" name="nuevoEstado" value="BLOQUEADA">
+                                        <button type="submit" class="btn btn-sm btn-warning">
+                                            <i class="fas fa-pause"></i>
+                                            Bloquear
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna: Bloqueada -->
+                <div class="kanban-column">
+                    <div class="column-header bloqueada">
+                        <h3>
+                            <i class="fas fa-pause-circle"></i>
+                            Bloqueada
+                        </h3>
+                        <span class="task-count" th:text="${tareasBloqueadas.size()}">0</span>
+                    </div>
+                    <div class="tasks-container">
+                        <div th:each="tarea : ${tareasBloqueadas}" class="task-card blocked">
+                            <div class="task-header">
+                                <span class="task-priority"
+                                      th:class="'priority-' + ${tarea.prioridad.name().toLowerCase()}"
+                                      th:title="${tarea.prioridad.displayName}"></span>
+                                <div class="task-actions">
+                                    <button class="btn-icon" onclick="abrirMenuTarea(this)" th:data-task-id="${tarea.id}">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <h4 class="task-title" th:text="${tarea.titulo}">Título de la tarea</h4>
+                            <p class="task-description" th:text="${tarea.descripcion}">Descripción de la tarea</p>
+
+                            <div class="task-meta">
+                                <div th:if="${tarea.usuarioAsignado}" class="task-assignee">
+                                    <i class="fas fa-user"></i>
+                                    <span th:text="${tarea.usuarioAsignado.nombre}">Usuario</span>
+                                </div>
+                                <div th:if="${tarea.fechaLimite}" class="task-due-date"
+                                     th:class="${tarea.estaVencida()} ? 'overdue' : (${tarea.estaProximaAVencer()} ? 'due-soon' : '')">
+                                    <i class="fas fa-clock"></i>
+                                    <span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">Fecha límite</span>
+                                </div>
+                            </div>
+
+                            <div class="task-footer">
+                                <div class="state-actions">
+                                    <form th:action="@{/tarea/{id}/cambiar-estado(id=${tarea.id})}" method="post" style="display: inline;">
+                                        <input type="hidden" name="nuevoEstado" value="EN_PROGRESO">
+                                        <button type="submit" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-play"></i>
+                                            Reanudar
+                                        </button>
+                                    </form>
+                                    <form th:action="@{/tarea/{id}/cambiar-estado(id=${tarea.id})}" method="post" style="display: inline;">
+                                        <input type="hidden" name="nuevoEstado" value="COMPLETADA">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="fas fa-check"></i>
+                                            Completar
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna: Completada -->
+                <div class="kanban-column">
+                    <div class="column-header completada">
+                        <h3>
+                            <i class="fas fa-check-circle"></i>
+                            Completada
+                        </h3>
+                        <span class="task-count" th:text="${tareasCompletadas.size()}">0</span>
+                    </div>
+                    <div class="tasks-container">
+                        <div th:each="tarea : ${tareasCompletadas}" class="task-card completed">
+                            <div class="task-header">
+                                <span class="task-priority"
+                                      th:class="'priority-' + ${tarea.prioridad.name().toLowerCase()}"
+                                      th:title="${tarea.prioridad.displayName}"></span>
+                                <div class="completion-badge">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                            </div>
+                            <h4 class="task-title" th:text="${tarea.titulo}">Título de la tarea</h4>
+                            <p class="task-description" th:text="${tarea.descripcion}">Descripción de la tarea</p>
+
+                            <div class="task-meta">
+                                <div th:if="${tarea.usuarioAsignado}" class="task-assignee">
+                                    <i class="fas fa-user"></i>
+                                    <span th:text="${tarea.usuarioAsignado.nombre}">Usuario</span>
+                                </div>
+                                <div th:if="${tarea.fechaCompletada}" class="task-completed-date">
+                                    <i class="fas fa-calendar-check"></i>
+                                    <span th:text="'Completada: ' + ${#temporals.format(tarea.fechaCompletada, 'dd/MM/yyyy')}">Completada</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal para crear tarea -->
+    <div id="modalTarea" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Crear Nueva Tarea</h3>
+                <span class="close" onclick="cerrarModal('modalTarea')">&times;</span>
+            </div>
+            <form th:action="@{/tablero/{id}/tarea/crear(id=${tablero.id})}" method="post">
+                <div class="form-group">
+                    <label for="titulo">Título de la Tarea:</label>
+                    <input type="text" id="titulo" name="titulo" required maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label for="descripcion">Descripción:</label>
+                    <textarea id="descripcion" name="descripcion" rows="3" maxlength="1000"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="prioridad">Prioridad:</label>
+                    <select id="prioridad" name="prioridad" required>
+                        <option th:each="prioridad : ${prioridades}"
+                                th:value="${prioridad}"
+                                th:text="${prioridad.displayName}"
+                                th:selected="${prioridad.name() == 'MEDIA'}">Prioridad</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="usuarioAsignadoId">Asignar a:</label>
+                    <select id="usuarioAsignadoId" name="usuarioAsignadoId">
+                        <option value="">Sin asignar</option>
+                        <option th:each="usuario : ${usuarios}"
+                                th:value="${usuario.id}"
+                                th:text="${usuario.nombre}">Usuario</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="fechaLimite">Fecha Límite:</label>
+                    <input type="datetime-local" id="fechaLimite" name="fechaLimite">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalTarea')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear Tarea</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script th:src="@{/main.js}"></script>
+    <script>
+        // Script para manejar los menús de tareas
+        function abrirMenuTarea(button) {
+            // Cerrar otros menús abiertos
+            document.querySelectorAll('.task-menu').forEach(menu => menu.remove());
+
+            const taskId = button.dataset.taskId;
+            const menu = document.createElement('div');
+            menu.className = 'task-menu';
+            menu.innerHTML = `
+                <div class="menu-item" onclick="asignarTarea(${taskId})">
+                    <i class="fas fa-user"></i> Asignar
+                </div>
+                <div class="menu-item" onclick="editarTarea(${taskId})">
+                    <i class="fas fa-edit"></i> Editar
+                </div>
+                <div class="menu-item danger" onclick="eliminarTarea(${taskId})">
+                    <i class="fas fa-trash"></i> Eliminar
+                </div>
+            `;
+
+            button.appendChild(menu);
+        }
+
+        // Cerrar menús al hacer clic fuera
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.task-actions')) {
+                document.querySelectorAll('.task-menu').forEach(menu => menu.remove());
+            }
+        });
+    </script>
+</body>
+</html>

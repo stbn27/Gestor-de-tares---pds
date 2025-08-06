@@ -1,0 +1,277 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+title Diagrama de Clases - Sistema Organizador de Tareas
+'Aplicando patrones GRASP: Information Expert, Creator, Controller, Observer
+
+'=============================================
+' MODELO DE DOMINIO - ENTIDADES
+'=============================================
+
+package "model" {
+    ' Entidad Usuario - Information Expert para sus propias tareas
+    class Usuario {
+        -Long id
+        -String nombreUsuario
+        -String nombre
+        -String email
+        -LocalDateTime fechaCreacion
+        -boolean activo
+        -List<Tarea> tareasAsignadas
+        -List<Tablero> tablerosCreados
+
+        +contarTareasActivas() : int
+        +tieneTareasVencidas() : boolean
+        +crearTablero(nombre: String, descripcion: String) : Tablero
+        #onCreate() : void
+    }
+
+    ' Entidad Tablero - Creator de Tareas, Information Expert de estadísticas
+    class Tablero {
+        -Long id
+        -String nombre
+        -String descripcion
+        -LocalDateTime fechaCreacion
+        -boolean activo
+        -Usuario creador
+        -List<Tarea> tareas
+
+        +crearTarea(titulo: String, descripcion: String, prioridad: PrioridadTarea) : Tarea
+        +getTareasPorEstado(estado: EstadoTarea) : List<Tarea>
+        +getTotalTareas() : int
+        +getTareasCompletadas() : int
+        +getPorcentajeCompletado() : double
+        +tieneTareasVencidas() : boolean
+        #onCreate() : void
+    }
+
+    ' Entidad Tarea - Information Expert de su estado y vencimiento
+    class Tarea {
+        -Long id
+        -String titulo
+        -String descripcion
+        -EstadoTarea estado
+        -PrioridadTarea prioridad
+        -LocalDateTime fechaCreacion
+        -LocalDateTime fechaLimite
+        -LocalDateTime fechaCompletada
+        -Tablero tablero
+        -Usuario usuarioAsignado
+        -List<TareaObserver> observadores
+
+        +estaVencida() : boolean
+        +estaProximaAVencer() : boolean
+        +cambiarEstado(nuevoEstado: EstadoTarea) : boolean
+        +getDiasActiva() : long
+        +agregarObservador(observer: TareaObserver) : void
+        +removerObservador(observer: TareaObserver) : void
+        -notificarCambioEstado(estadoAnterior: EstadoTarea, estadoNuevo: EstadoTarea) : void
+        #onCreate() : void
+    }
+
+    ' Enumeración EstadoTarea - Patrón State
+    enum EstadoTarea {
+        NUEVA
+        EN_PROGRESO
+        BLOQUEADA
+        COMPLETADA
+
+        +getDisplayName() : String
+        +puedeTransicionarA(nuevoEstado: EstadoTarea) : boolean
+        +esEstadoActivo() : boolean
+    }
+
+    ' Enumeración PrioridadTarea
+    enum PrioridadTarea {
+        BAJA
+        MEDIA
+        ALTA
+        URGENTE
+
+        +getDisplayName() : String
+        +getValorNumerico() : int
+    }
+
+    ' Interfaz Observer para notificaciones
+    interface TareaObserver {
+        +onCambioEstado(tarea: Tarea, estadoAnterior: EstadoTarea, estadoNuevo: EstadoTarea) : void
+        +onProximoVencimiento(tarea: Tarea) : void
+    }
+}
+
+'=============================================
+' CAPA DE SERVICIO - Controllers (GRASP)
+'=============================================
+
+package "service" {
+    ' Servicio de Tareas - Controller para operaciones de Tarea
+    class TareaService {
+        -TareaRepository tareaRepository
+        -UsuarioRepository usuarioRepository
+        -NotificacionService notificacionService
+
+        +crearTarea(tableroId: Long, titulo: String, descripcion: String) : Tarea
+        +asignarTarea(tareaId: Long, usuarioId: Long) : boolean
+        +cambiarEstadoTarea(tareaId: Long, nuevoEstado: EstadoTarea) : boolean
+        +obtenerTareasPorTablero(tableroId: Long) : List<Tarea>
+        +obtenerTareasVencidas() : List<Tarea>
+        +verificarTareasVencidas() : void
+    }
+
+    ' Servicio de Tableros - Controller para operaciones de Tablero
+    class TableroService {
+        -TableroRepository tableroRepository
+        -UsuarioRepository usuarioRepository
+
+        +crearTablero(usuarioId: Long, nombre: String, descripcion: String) : Tablero
+        +obtenerTablerosPorUsuario(usuarioId: Long) : List<Tablero>
+        +obtenerEstadisticas(tableroId: Long) : EstadisticasTablero
+        +eliminarTablero(tableroId: Long) : boolean
+
+        ' Clase interna para estadísticas
+        +class EstadisticasTablero {
+            +int totalTareas
+            +int tareasCompletadas
+            +int tareasEnProgreso
+            +double porcentajeCompletado
+        }
+    }
+
+    ' Servicio de Usuarios - Controller para operaciones de Usuario
+    class UsuarioService {
+        -UsuarioRepository usuarioRepository
+
+        +crearUsuario(nombreUsuario: String, nombre: String, email: String) : Usuario
+        +obtenerTodosLosUsuarios() : List<Usuario>
+        +obtenerEstadisticas(usuarioId: Long) : EstadisticasUsuario
+        +activarDesactivarUsuario(usuarioId: Long, activo: boolean) : boolean
+
+        ' Clase interna para estadísticas
+        +class EstadisticasUsuario {
+            +int tareasAsignadas
+            +int tareasCompletadas
+            +int tareasVencidas
+            +double productividad
+        }
+    }
+
+    ' Servicio de Notificaciones - Observer concreto
+    class NotificacionService {
+        +notificarCambioEstado(tarea: Tarea, estadoAnterior: EstadoTarea, estadoNuevo: EstadoTarea) : void
+        +notificarProximoVencimiento(tarea: Tarea) : void
+        +enviarNotificacionEmail(usuario: Usuario, mensaje: String) : void
+    }
+}
+
+'=============================================
+' CAPA DE PERSISTENCIA - Repositorios
+'=============================================
+
+package "repository" {
+    interface TareaRepository {
+        +findByTableroId(tableroId: Long) : List<Tarea>
+        +findByUsuarioAsignadoId(usuarioId: Long) : List<Tarea>
+        +findByEstado(estado: EstadoTarea) : List<Tarea>
+        +findTareasVencidas() : List<Tarea>
+        +findTareasProximasAVencer() : List<Tarea>
+    }
+
+    interface TableroRepository {
+        +findByCreadorId(creadorId: Long) : List<Tablero>
+        +findByActivoTrue() : List<Tablero>
+    }
+
+    interface UsuarioRepository {
+        +findByNombreUsuario(nombreUsuario: String) : Optional<Usuario>
+        +findByEmail(email: String) : Optional<Usuario>
+        +findByActivoTrue() : List<Usuario>
+    }
+}
+
+'=============================================
+' CAPA DE PRESENTACIÓN - Controladores Web
+'=============================================
+
+package "controller" {
+    ' Controlador Web - Controller para interfaz de usuario
+    class TableroController {
+        -TableroService tableroService
+        -TareaService tareaService
+        -UsuarioService usuarioService
+
+        +mostrarTableros(model: Model) : String
+        +mostrarDetalleTablero(id: Long, model: Model) : String
+        +crearTarea(tableroId: Long, titulo: String, descripcion: String) : String
+        +cambiarEstadoTarea(tareaId: Long, estado: String) : ResponseEntity<Map<String, Object>>
+        +obtenerEstadisticas(tableroId: Long) : ResponseEntity<Map<String, Object>>
+    }
+
+    ' Inicializador de datos para pruebas
+    class DataInitializer {
+        -UsuarioService usuarioService
+        -TableroService tableroService
+        -TareaService tareaService
+
+        +init() : void
+    }
+}
+
+'=============================================
+' RELACIONES ENTRE CLASES
+'=============================================
+
+' Relaciones del modelo de dominio
+Usuario ||--o{ Tarea : "asigna/tiene >"
+Usuario ||--o{ Tablero : "crea >"
+Tablero ||--o{ Tarea : "contiene >"
+Tarea }o--|| EstadoTarea : "tiene >"
+Tarea }o--|| PrioridadTarea : "tiene >"
+Tarea o--o{ TareaObserver : "notifica >"
+
+' Relaciones de servicios con modelo
+TareaService --> Tarea : "gestiona >"
+TareaService --> Usuario : "consulta >"
+TableroService --> Tablero : "gestiona >"
+TableroService --> Usuario : "consulta >"
+UsuarioService --> Usuario : "gestiona >"
+NotificacionService ..|> TareaObserver : "implementa >"
+
+' Relaciones de servicios con repositorios
+TareaService --> TareaRepository : "usa >"
+TareaService --> UsuarioRepository : "usa >"
+TareaService --> NotificacionService : "usa >"
+TableroService --> TableroRepository : "usa >"
+TableroService --> UsuarioRepository : "usa >"
+UsuarioService --> UsuarioRepository : "usa >"
+
+' Relaciones de controladores con servicios
+TableroController --> TableroService : "usa >"
+TableroController --> TareaService : "usa >"
+TableroController --> UsuarioService : "usa >"
+DataInitializer --> UsuarioService : "usa >"
+DataInitializer --> TableroService : "usa >"
+DataInitializer --> TareaService : "usa >"
+
+' Clases internas
+TableroService +-- TableroService.EstadisticasTablero
+UsuarioService +-- UsuarioService.EstadisticasUsuario
+
+'=============================================
+' NOTAS SOBRE PATRONES APLICADOS
+'=============================================
+
+note top of Usuario : "Information Expert:\nConoce sus tareas y tableros\nCreator: Crea tableros"
+
+note top of Tablero : "Information Expert:\nConoce estadísticas propias\nCreator: Crea tareas"
+
+note top of Tarea : "Information Expert:\nConoce su estado y vencimiento\nSubject en patrón Observer"
+
+note top of EstadoTarea : "State Pattern:\nEncapsula comportamiento\nde estados"
+
+note top of TareaObserver : "Observer Pattern:\nInterfaz para notificaciones"
+
+note top of TareaService : "Controller (GRASP):\nCoordina operaciones de Tarea"
+
+note top of NotificacionService : "Observer concreto:\nManeja notificaciones"
+
+@enduml
