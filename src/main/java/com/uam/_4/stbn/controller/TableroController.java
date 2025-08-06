@@ -9,7 +9,6 @@ import com.uam._4.stbn.service.TableroService;
 import com.uam._4.stbn.service.TareaService;
 import com.uam._4.stbn.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -27,7 +26,6 @@ import java.util.Optional;
  */
 @Controller
 @RequiredArgsConstructor
-@Slf4j
 public class TableroController {
 
     private final TableroService tableroService;
@@ -55,33 +53,19 @@ public class TableroController {
      */
     @GetMapping("/tablero/{id}")
     public String verTablero(@PathVariable Long id, Model model) {
-        log.debug("=== INICIANDO verTablero para ID: {} ===", id);
-
         Optional<Tablero> tableroOpt = tableroService.buscarPorId(id);
 
         if (tableroOpt.isEmpty()) {
-            log.warn("Tablero no encontrado con ID: {}", id);
             return "redirect:/?error=Tablero no encontrado";
         }
 
         Tablero tablero = tableroOpt.get();
-        log.debug("Tablero encontrado: {}", tablero.getNombre());
 
         Map<EstadoTarea, List<Tarea>> tareasAgrupadasPorEstado =
             tableroService.obtenerTareasAgrupadasPorEstado(id);
 
-        log.debug("=== TAREAS OBTENIDAS ===");
-        log.debug("Total de estados en el mapa: {}", tareasAgrupadasPorEstado.size());
-        for (Map.Entry<EstadoTarea, List<Tarea>> entry : tareasAgrupadasPorEstado.entrySet()) {
-            log.debug("Estado {}: {} tareas", entry.getKey(), entry.getValue().size());
-            for (Tarea tarea : entry.getValue()) {
-                log.debug("  - Tarea: {} (ID: {})", tarea.getTitulo(), tarea.getId());
-            }
-        }
-
         TableroService.EstadisticasTablero estadisticas =
             tableroService.obtenerEstadisticas(id);
-        log.debug("Estadísticas - Total tareas: {}", estadisticas.totalTareas());
 
         List<Usuario> usuarios = usuarioService.obtenerUsuariosActivos();
 
@@ -103,7 +87,6 @@ public class TableroController {
         model.addAttribute("prioridades", PrioridadTarea.values());
         model.addAttribute("nuevaTarea", new Tarea());
 
-        log.debug("=== FINALIZANDO verTablero ===");
         return "tablero-detalle";
     }
 
@@ -230,50 +213,5 @@ public class TableroController {
         return "redirect:/";
     }
 
-    /**
-     * Endpoint de diagnóstico temporal para verificar datos en BD
-     */
-    @GetMapping("/debug/tablero/{id}")
-    @ResponseBody
-    public String debugTablero(@PathVariable Long id) {
-        StringBuilder debug = new StringBuilder();
-        debug.append("=== DEBUG TABLERO ID: ").append(id).append(" ===\n");
 
-        try {
-            // Verificar tablero
-            Optional<Tablero> tableroOpt = tableroService.buscarPorId(id);
-            if (tableroOpt.isPresent()) {
-                Tablero tablero = tableroOpt.get();
-                debug.append("✅ Tablero encontrado: ").append(tablero.getNombre()).append("\n");
-                debug.append("   Activo: ").append(tablero.isActivo()).append("\n");
-                debug.append("   Creador: ").append(tablero.getCreador().getNombre()).append("\n");
-            } else {
-                debug.append("❌ Tablero NO encontrado\n");
-                return debug.toString();
-            }
-
-            // Verificar tareas agrupadas
-            Map<EstadoTarea, List<Tarea>> tareasAgrupadas = tableroService.obtenerTareasAgrupadasPorEstado(id);
-            debug.append("\n=== TAREAS AGRUPADAS ===\n");
-            for (Map.Entry<EstadoTarea, List<Tarea>> entry : tareasAgrupadas.entrySet()) {
-                debug.append("Estado ").append(entry.getKey()).append(": ").append(entry.getValue().size()).append(" tareas\n");
-                for (Tarea tarea : entry.getValue()) {
-                    debug.append("  - ").append(tarea.getTitulo()).append(" (ID: ").append(tarea.getId()).append(")\n");
-                }
-            }
-
-            // Verificar estadísticas
-            TableroService.EstadisticasTablero stats = tableroService.obtenerEstadisticas(id);
-            debug.append("\n=== ESTADÍSTICAS ===\n");
-            debug.append("Total tareas: ").append(stats.totalTareas()).append("\n");
-            debug.append("Completadas: ").append(stats.tareasCompletadas()).append("\n");
-            debug.append("Porcentaje: ").append(stats.porcentajeCompletado()).append("%\n");
-
-        } catch (Exception e) {
-            debug.append("❌ ERROR: ").append(e.getMessage()).append("\n");
-            debug.append("Stack trace: ").append(java.util.Arrays.toString(e.getStackTrace()));
-        }
-
-        return debug.toString();
-    }
 }

@@ -15,15 +15,9 @@ import java.util.List;
 @Repository
 public interface TableroRepository extends JpaRepository<Tablero, Long> {
 
-    List<Tablero> findByActivoTrue();
-
-    List<Tablero> findByCreador(Usuario creador);
-
     List<Tablero> findByCreadorAndActivoTrue(Usuario creador);
 
     @Query("SELECT t FROM Tablero t WHERE t.activo = true ORDER BY t.fechaCreacion DESC")
     List<Tablero> findTablerosActivosOrdenadosPorFecha();
 
-    @Query("SELECT t FROM Tablero t JOIN t.tareas tar WHERE tar.usuarioAsignado = :usuario AND t.activo = true")
-    List<Tablero> findTablerosConTareasAsignadasA(@Param("usuario") Usuario usuario);
 }

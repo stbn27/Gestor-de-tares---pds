@@ -131,7 +131,7 @@ public class TableroService {
 
         // Listar todas las tareas encontradas
         if (todasLasTareas.isEmpty()) {
-            log.warn("⚠️ NO SE ENCONTRARON TAREAS para tablero ID: {}", tableroId);
+            log.warn("NO SE ENCONTRARON TAREAS para tablero ID: {}", tableroId);
 
             // Verificar si hay tareas en general en la BD
             List<Tarea> todasLasTareasEnBD = tareaRepository.findAll();
@@ -153,19 +153,9 @@ public class TableroService {
         Map<EstadoTarea, List<Tarea>> resultado = todasLasTareas.stream()
                 .collect(Collectors.groupingBy(Tarea::getEstado));
 
-        log.debug("Mapa agrupado por estado:");
-        for (Map.Entry<EstadoTarea, List<Tarea>> entry : resultado.entrySet()) {
-            log.debug("  - Estado {}: {} tareas", entry.getKey(), entry.getValue().size());
-        }
-
         // Asegurarse de que todos los estados estén presentes en el mapa (aunque sea vacío)
         for (EstadoTarea estado : EstadoTarea.values()) {
             resultado.putIfAbsent(estado, List.of());
-        }
-
-        log.debug("Mapa final con todos los estados:");
-        for (Map.Entry<EstadoTarea, List<Tarea>> entry : resultado.entrySet()) {
-            log.debug("  - Estado {}: {} tareas", entry.getKey(), entry.getValue().size());
         }
 
         return resultado;
@@ -221,7 +211,6 @@ public class TableroService {
         tablero.setDescripcion(descripcion);
 
         Tablero tableroActualizado = tableroRepository.save(tablero);
-        log.info("Tablero actualizado: {}", tableroActualizado.getNombre());
 
         return tableroActualizado;
     }
@@ -235,7 +224,6 @@ public class TableroService {
 
         tablero.setActivo(false);
         tableroRepository.save(tablero);
-        log.info("Tablero desactivado: {}", tablero.getNombre());
     }
 
     /**

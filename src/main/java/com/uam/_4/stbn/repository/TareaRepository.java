@@ -19,22 +19,12 @@ import java.util.List;
 @Repository
 public interface TareaRepository extends JpaRepository<Tarea, Long> {
 
-    List<Tarea> findByTablero(Tablero tablero);
-
-    List<Tarea> findByTablero_Id(Long tableroId);
-
     @Query("SELECT t FROM Tarea t WHERE t.tablero.id = :tableroId")
     List<Tarea> findTareasByTableroId(@Param("tableroId") Long tableroId);
 
-    List<Tarea> findByTableroAndEstado(Tablero tablero, EstadoTarea estado);
-
     List<Tarea> findByUsuarioAsignado(Usuario usuario);
 
-    List<Tarea> findByUsuarioAsignadoAndEstado(Usuario usuario, EstadoTarea estado);
-
     List<Tarea> findByEstado(EstadoTarea estado);
-
-    List<Tarea> findByPrioridad(PrioridadTarea prioridad);
 
     @Query("SELECT t FROM Tarea t WHERE t.fechaLimite < :fecha AND t.estado != 'COMPLETADA'")
     List<Tarea> findTareasVencidas(@Param("fecha") LocalDateTime fecha);
@@ -42,6 +32,5 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
     @Query("SELECT t FROM Tarea t WHERE t.fechaLimite BETWEEN :inicio AND :fin AND t.estado != 'COMPLETADA'")
     List<Tarea> findTareasProximasAVencer(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
 
-    @Query("SELECT t FROM Tarea t WHERE t.tablero = :tablero ORDER BY t.prioridad DESC, t.fechaCreacion ASC")
-    List<Tarea> findTareasPorTableroOrdenadas(@Param("tablero") Tablero tablero);
+
 }

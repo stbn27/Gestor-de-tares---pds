@@ -18,11 +18,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByEmail(String email);
 
-    List<Usuario> findByActivoTrue();
-
     @Query("SELECT u FROM Usuario u WHERE u.activo = true ORDER BY u.nombre")
     List<Usuario> findUsuariosActivosOrdenadosPorNombre();
 
-    @Query("SELECT u FROM Usuario u JOIN u.tareasAsignadas t WHERE t.estado != 'COMPLETADA' GROUP BY u ORDER BY COUNT(t) DESC")
-    List<Usuario> findUsuariosConMasTareasActivas();
 }

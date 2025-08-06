@@ -17,7 +17,7 @@ public class NotificacionService implements TareaObserver {
     @Override
     public void onCambioEstado(Tarea tarea, EstadoTarea estadoAnterior, EstadoTarea estadoNuevo) {
         String mensaje = String.format(
-            "🔄 NOTIFICACIÓN: La tarea '%s' cambió de estado de '%s' a '%s'",
+            "NOTIFICACIÓN: La tarea '%s' cambió de estado de '%s' a '%s'",
             tarea.getTitulo(),
             estadoAnterior.getDisplayName(),
             estadoNuevo.getDisplayName()
@@ -33,30 +33,28 @@ public class NotificacionService implements TareaObserver {
             System.out.printf("👤 Usuario asignado: %s%n", tarea.getUsuarioAsignado().getNombre());
         }
 
-        System.out.printf("📋 Tablero: %s%n", tarea.getTablero().getNombre());
+        System.out.printf("Tablero: %s%n", tarea.getTablero().getNombre());
         System.out.println("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
     }
 
     @Override
     public void onProximoVencimiento(Tarea tarea) {
         String mensaje = String.format(
-            "⚠️ ALERTA: La tarea '%s' está próxima a vencer",
+            "ALERTA: La tarea '%s' está próxima a vencer",
             tarea.getTitulo()
         );
 
         log.warn(mensaje);
 
         // Simular notificación urgente en consola
-        System.out.println("🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨");
         System.out.println(mensaje);
-        System.out.printf("📅 Fecha límite: %s%n", tarea.getFechaLimite());
+        System.out.printf("Fecha límite: %s%n", tarea.getFechaLimite());
 
         if (tarea.getUsuarioAsignado() != null) {
-            System.out.printf("👤 Usuario responsable: %s%n", tarea.getUsuarioAsignado().getNombre());
+            System.out.printf("Usuario responsable: %s%n", tarea.getUsuarioAsignado().getNombre());
         }
 
-        System.out.printf("📋 Tablero: %s%n", tarea.getTablero().getNombre());
-        System.out.println("🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨🚨");
+        System.out.printf("Tablero: %s%n", tarea.getTablero().getNombre());
     }
 
     /**
@@ -64,6 +62,6 @@ public class NotificacionService implements TareaObserver {
      */
     public void enviarNotificacionPersonalizada(String titulo, String mensaje) {
         log.info("Notificación personalizada: {} - {}", titulo, mensaje);
-        System.out.println("📢 " + titulo + ": " + mensaje);
+        System.out.println("*" + titulo + ": " + mensaje);
     }
 }
