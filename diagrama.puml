@@ -26,7 +26,7 @@ package "model" {
         #onCreate() : void
     }
 
-    ' Entidad Tablero - Creator de Tareas, Information Expert de estadísticas
+    ' Entidad Tablero - Creator de Tareas, Information Expert de estadisticas
     class Tablero {
         -Long id
         -String nombre
@@ -69,7 +69,7 @@ package "model" {
         #onCreate() : void
     }
 
-    ' Enumeración EstadoTarea - Patrón State
+    ' Enumeracion EstadoTarea - Patron State
     enum EstadoTarea {
         NUEVA
         EN_PROGRESO
@@ -81,7 +81,7 @@ package "model" {
         +esEstadoActivo() : boolean
     }
 
-    ' Enumeración PrioridadTarea
+    ' Enumeracion PrioridadTarea
     enum PrioridadTarea {
         BAJA
         MEDIA
@@ -127,14 +127,14 @@ package "service" {
         +obtenerTablerosPorUsuario(usuarioId: Long) : List<Tablero>
         +obtenerEstadisticas(tableroId: Long) : EstadisticasTablero
         +eliminarTablero(tableroId: Long) : boolean
+    }
 
-        ' Clase interna para estadísticas
-        +class EstadisticasTablero {
-            +int totalTareas
-            +int tareasCompletadas
-            +int tareasEnProgreso
-            +double porcentajeCompletado
-        }
+    ' Clase para estadisticas de tablero
+    class EstadisticasTablero {
+        +int totalTareas
+        +int tareasCompletadas
+        +int tareasEnProgreso
+        +double porcentajeCompletado
     }
 
     ' Servicio de Usuarios - Controller para operaciones de Usuario
@@ -145,14 +145,14 @@ package "service" {
         +obtenerTodosLosUsuarios() : List<Usuario>
         +obtenerEstadisticas(usuarioId: Long) : EstadisticasUsuario
         +activarDesactivarUsuario(usuarioId: Long, activo: boolean) : boolean
+    }
 
-        ' Clase interna para estadísticas
-        +class EstadisticasUsuario {
-            +int tareasAsignadas
-            +int tareasCompletadas
-            +int tareasVencidas
-            +double productividad
-        }
+    ' Clase para estadisticas de usuario
+    class EstadisticasUsuario {
+        +int tareasAsignadas
+        +int tareasCompletadas
+        +int tareasVencidas
+        +double productividad
     }
 
     ' Servicio de Notificaciones - Observer concreto
@@ -189,7 +189,7 @@ package "repository" {
 }
 
 '=============================================
-' CAPA DE PRESENTACIÓN - Controladores Web
+' CAPA DE PRESENTACION - Controladores Web
 '=============================================
 
 package "controller" {
@@ -221,40 +221,40 @@ package "controller" {
 '=============================================
 
 ' Relaciones del modelo de dominio
-Usuario ||--o{ Tarea : "asigna/tiene >"
-Usuario ||--o{ Tablero : "crea >"
-Tablero ||--o{ Tarea : "contiene >"
-Tarea }o--|| EstadoTarea : "tiene >"
-Tarea }o--|| PrioridadTarea : "tiene >"
-Tarea o--o{ TareaObserver : "notifica >"
+Usuario ||--o{ Tarea : "asigna/tiene"
+Usuario ||--o{ Tablero : "crea"
+Tablero ||--o{ Tarea : "contiene"
+Tarea }o--|| EstadoTarea : "tiene"
+Tarea }o--|| PrioridadTarea : "tiene"
+Tarea o--o{ TareaObserver : "notifica"
 
 ' Relaciones de servicios con modelo
-TareaService --> Tarea : "gestiona >"
-TareaService --> Usuario : "consulta >"
-TableroService --> Tablero : "gestiona >"
-TableroService --> Usuario : "consulta >"
-UsuarioService --> Usuario : "gestiona >"
-NotificacionService ..|> TareaObserver : "implementa >"
+TareaService --> Tarea : "gestiona"
+TareaService --> Usuario : "consulta"
+TableroService --> Tablero : "gestiona"
+TableroService --> Usuario : "consulta"
+UsuarioService --> Usuario : "gestiona"
+NotificacionService ..|> TareaObserver : "implementa"
 
 ' Relaciones de servicios con repositorios
-TareaService --> TareaRepository : "usa >"
-TareaService --> UsuarioRepository : "usa >"
-TareaService --> NotificacionService : "usa >"
-TableroService --> TableroRepository : "usa >"
-TableroService --> UsuarioRepository : "usa >"
-UsuarioService --> UsuarioRepository : "usa >"
+TareaService --> TareaRepository : "usa"
+TareaService --> UsuarioRepository : "usa"
+TareaService --> NotificacionService : "usa"
+TableroService --> TableroRepository : "usa"
+TableroService --> UsuarioRepository : "usa"
+UsuarioService --> UsuarioRepository : "usa"
 
 ' Relaciones de controladores con servicios
-TableroController --> TableroService : "usa >"
-TableroController --> TareaService : "usa >"
-TableroController --> UsuarioService : "usa >"
-DataInitializer --> UsuarioService : "usa >"
-DataInitializer --> TableroService : "usa >"
-DataInitializer --> TareaService : "usa >"
+TableroController --> TableroService : "usa"
+TableroController --> TareaService : "usa"
+TableroController --> UsuarioService : "usa"
+DataInitializer --> UsuarioService : "usa"
+DataInitializer --> TableroService : "usa"
+DataInitializer --> TareaService : "usa"
 
-' Clases internas
-TableroService +-- TableroService.EstadisticasTablero
-UsuarioService +-- UsuarioService.EstadisticasUsuario
+' Relaciones de composicion
+TableroService +-- EstadisticasTablero
+UsuarioService +-- EstadisticasUsuario
 
 '=============================================
 ' NOTAS SOBRE PATRONES APLICADOS
@@ -262,9 +262,9 @@ UsuarioService +-- UsuarioService.EstadisticasUsuario
 
 note top of Usuario : "Information Expert:\nConoce sus tareas y tableros\nCreator: Crea tableros"
 
-note top of Tablero : "Information Expert:\nConoce estadísticas propias\nCreator: Crea tareas"
+note top of Tablero : "Information Expert:\nConoce estadisticas propias\nCreator: Crea tareas"
 
-note top of Tarea : "Information Expert:\nConoce su estado y vencimiento\nSubject en patrón Observer"
+note top of Tarea : "Information Expert:\nConoce su estado y vencimiento\nSubject en patron Observer"
 
 note top of EstadoTarea : "State Pattern:\nEncapsula comportamiento\nde estados"
 
